@@ -1,0 +1,65 @@
+GUIA DE INSTALACION Y CONFIGURACION DE APACHE COMMONS MATH4 CORE PARA NETBEANS
+
+-----------------------------------------------------------
+*** WINDOWS / PROYECTOS CON ANT ***
+-----------------------------------------------------------
+1) Ingresar a la pagina oficial de Apache Commons Math y dirigirse al apartado de descargas.
+
+Seleccionar el enlace de descargas "commons-math4-4.0-beta1-bin.zip" que incluye las variables binarias y descomprimir en una localizacion donde no se te pierda.
+
+2) Abrir tu proyecto de Netbeans e importar las librerias.
+
+En el apartado de "libraries" de tu proyecto, dar click derecho y seleccionas "ADD JAR/FOLDER...".
+
+Buscar el documento de "commons-math4-4.0-beta1-bin" descomprimido e importar los siguientes archivos necesarios:
+
+- commons-math4-core-4.0-beta1.jar
+- commons-math4-legacy-4.0-beta1.jar
+- commons-math4-legacy-core-4.0-beta1.jar
+- commons-math4-legacy-exception-4.0-beta1-jar
+----------------------------------------------------------------------------------------------------------------------
+
+3) En la interfac principal, seleccionar el proyecto y dar click en "CONSTRUIR Y LIMPIAR"
+
+4) Probar su funcionamiento con el siguiente codigo:
+
+import org.apache.commons.math4.legacy.stat.descriptive.DescriptiveStatistics;  // IMPORTACION DE APACHE COMMONS MATH v4.0
+import org.apache.commons.math4.core.jdkmath.JdkMath;
+
+public class App {
+    public static void main(String[] args) {
+	System.out.println("=== BIENVENIDO A APACHE COMMONS MATH 4 (CORE) ===");
+        
+        try {
+            // 1. Prueba de Estadísticas (Usa el paquete legacy incluido en el ecosistema v4)
+            double[] datos = {12.5, 18.3, 11.2, 19.0, 22.1, 14.4};
+            DescriptiveStatistics stats = new DescriptiveStatistics();
+            for (double d : datos) {
+                stats.addValue(d);
+            }
+
+            System.out.println("\n Estadísticas descriptivas:");
+            System.out.println("Media: " + stats.getMean());
+            System.out.println("Desviación Estándar: " + stats.getStandardDeviation());
+            System.out.println("Máximo: " + stats.getMax());
+
+            // 2. Prueba del componente Core (JdkMath)
+            // Calculamos operaciones matemáticas de alta precisión optimizadas por la v4
+            double angulo = JdkMath.PI / 4; // 45 grados
+            double seno = JdkMath.sin(angulo);
+            double coseno = JdkMath.cos(angulo);
+            
+            System.out.println("\n Operaciones Core (JdkMath):");
+            System.out.println("Seno de 45°: " + seno);
+            System.out.println("Coseno de 45°: " + coseno);
+            
+            System.out.println("\n✅ ¡Librería Commons Math 4 Verificada con éxito!");
+
+        } catch (Exception e) {
+            System.err.println("\n❌ Error al ejecutar Commons Math 4: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}
+
+Para cualquier error, comprobar con gemini o tu IA de confianza.

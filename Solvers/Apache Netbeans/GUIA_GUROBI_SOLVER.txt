@@ -1,5 +1,8 @@
 PASOS PARA LA INSTALACION E INTEGRACION DE GUROBI PARA APACHE NETBEANS FOR WINDOWS
 
+-----------------------------------------------------------
+*** WINDOWS / PROYECTOS CON ANT ***
+-----------------------------------------------------------
 1. Buscar "Downloads gurobi optimizer software" o copiar el siguiente link, y descargar la ultima version estable para el sistema operativo.
 
 https://www.gurobi.com/product/download-center/optimizer-software
