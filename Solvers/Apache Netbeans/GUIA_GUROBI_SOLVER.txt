@@ -1,0 +1,107 @@
+PASOS PARA LA INSTALACION E INTEGRACION DE GUROBI PARA APACHE NETBEANS FOR WINDOWS
+
+1. Buscar "Downloads gurobi optimizer software" o copiar el siguiente link, y descargar la ultima version estable para el sistema operativo.
+
+https://www.gurobi.com/product/download-center/optimizer-software
+
+- Una vez descargada, inicializar el instalador e instalar el software. Solicitará reiniciar el dispositivo para ver los efectos de la instalacion.
+(SEGUIR LAS CONFIGURACIONES PREDETERMINADAS Y EN CASO, AGREGAR LO NUEVO A LAS VARIABLES DEL ENTORNO)
+
+2. Crear una cuenta de usuario en el Portal de Gurobi y escoger una licencia para el programa.
+
+Preferiblemente en temas economicos, solicitar la licencia academica para Usuario nominal academico.
+
+NOTA_1: Este tipo de licencias duran un año hasta su expiracion, posterior a ello, si se quiere seguir usando, se debera volver a realizar el mismo proceso de solicitud de licencia.
+
+------------------------------------------------
+	GUIA -> Licencia Academica
+------------------------------------------------
+A) Entrar al Portal de Usuario
+	--> https://portal.gurobi.com/iam/home
+
+B) Seleccionar el apartado de LICENSES seguido de REQUEST.
+
+C) Entre todas las opciones, entrarás a ACADEMIC y escogerás una de las siguientes opciones: 
+
+	1- NAMED-USER-ACADEMIC (1 equipo, sin necesidad de estar conectado a cualquier internet - duracion: 1 año)
+	2- WLS o de servicios en nube (varios equipos, con necesidad de conectarse a cualquier internet - duracion: 90 dias)
+
+Darás un click en "GENERATE NOW"
+
+NOTA_2: Debes tener instalado previamente el software de GUROBI OPTIMIZER y, adicionalmente, debes estar conectado a una "red academica" para que el portal detecte su direccion IP y pueda dar el permiso de licencia. 
+
+D) Esto generará una llave de licencia "grbgetkey" que se podrá copiar en el apartado de "LICENCIAS" propias, en el icono de hoja a mano derecha.
+- Esto es un comando ejecutable en CMD, copias y pegas y despues ejecutas en consola para comenzar el proceso de instalacion.
+
+NOTA_3: para casos practicos, cuando te pregunten la ruta de guardado para tu archivo "gurobi.lic", presiona ENTER para seleccionar la ruta por defecto ( C:\Users\Name_ActualUser )
+
+NOTA_4: Solo es necesaria la red academica para realizar los procesos de solicitud y de instalacion de la licencia academica en el ordenador, despues de obtener el archivo "gurobi.lic" no es necesaria dicho tipo de red.
+
+E) Verificar si tu sistema detecta el archivo generado recientemente con el comando: "gurobi_cl". Si te sale error, debes indicar a la consola donde pusiste el archivo o en su defecto, volver a ejecutar el comando de generacion del archivo "gurobi.lic"
+------------------------------------------------
+		FIN GUIA
+------------------------------------------------
+
+3. Agregar el archivo "gurobi.jar" a Apache Netbeans
+
+Para ello, debes abrir tu proyecto java, dar click derecho a librerias y despues dar click en "ADD JAR/FOLDER".
+
+Si seguistes las configuraciones predeterminadas de descarga del software, la localizacion de tu archivo .jar se encontrarán en la siguiente ruta:
+C:\gurobi1302\win64\lib
+
+4. Comprobar si Java Netbeans ejecuta el Solver.
+
+Puedes copiar el siguiente codigo de prueba y ejecutar en tu clase principal:
+
+import com.gurobi.gurobi.*;
+public class App {
+    public static void main(String[] args) {
+        
+        // PRUEBA DE GUROBI
+        
+        try {
+            // 1. Crear el entorno de Gurobi (aquí se lee la licencia)
+            GRBEnv env = new GRBEnv("prueba.log");
+
+            // 2. Crear un modelo vacío
+            GRBModel model = new GRBModel(env);
+            model.set(GRB.StringAttr.ModelName, "Modelo_Prueba");
+
+            // 3. Crear variables de decisión (continuas por defecto, de 0 a infinito)
+            GRBVar x = model.addVar(0.0, GRB.INFINITY, 0.0, GRB.CONTINUOUS, "x");
+            GRBVar y = model.addVar(0.0, GRB.INFINITY, 0.0, GRB.CONTINUOUS, "y");
+
+            // 4. Definir la función objetivo: Maximizar (x + y)
+            GRBLinExpr obj = new GRBLinExpr();
+            obj.addTerm(1.0, x);
+            obj.addTerm(1.0, y);
+            model.setObjective(obj, GRB.MAXIMIZE);
+
+            // 5. Añadir restricción: x + 2y <= 4
+            GRBLinExpr expr = new GRBLinExpr();
+            expr.addTerm(1.0, x);
+            expr.addTerm(2.0, y);
+            model.addConstr(expr, GRB.LESS_EQUAL, 4.0, "c0");
+
+            // 6. Optimizar el modelo
+            model.optimize();
+
+            // 7. Mostrar los resultados en consola
+            System.out.println("\n--- RESULTADOS ---");
+            System.out.println("Estado de la optimización: " + model.get(GRB.IntAttr.Status));
+            System.out.println("Valor de x: " + x.get(GRB.DoubleAttr.X));
+            System.out.println("Valor de y: " + y.get(GRB.DoubleAttr.X));
+            System.out.println("Función objetivo total: " + model.get(GRB.DoubleAttr.ObjVal));
+
+            // 8. Limpiar memoria (importante en Java)
+            model.dispose();
+            env.dispose();
+
+        } catch (GRBException e) {
+            System.err.println("Error de Gurobi. Código: " + e.getErrorCode());
+            System.err.println(e.getMessage());
+        }
+    }
+}
+
+En caso de error, puedes preguntar a gemini o ver si tus versiones de Gurobi, Apache Netbeans y Java son compatibles.
