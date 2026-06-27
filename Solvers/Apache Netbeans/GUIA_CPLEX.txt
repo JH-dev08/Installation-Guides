@@ -1,0 +1,78 @@
+PASOS PARA LA INSTALACION DE CPLEX SOLVER PARA APACHE NETBEANS FOR WINDOWS
+
+-----------------------------------------------------------
+*** WINDOWS / PROYECTOS CON ANT ***
+-----------------------------------------------------------
+1. Descargar el software de CPLEX Studio Community
+Link de descarga: https://www.ibm.com/mx-es/products/ilog-cplex-optimization-studio/cplex-optimizer
+
+Hacer clic en: "Pruébelo gratis" y tiene dos opciones:
+a) Realizar el formulario y posteriormente el captcha para inicar sesion.
+b) En su defecto, registrarse con Google y dar su cargo/vocacion.
+
+Será redirigido a una pagina de extension ibm.ent.box.com, donde encontrará los links de descarga del solver para diferentes SO's
+Elegir el correspondiente a Windows (win86-64.exe).
+
+Ejecutar el instalador y seguir la guia con rutas predefinida.
+
+NOTA_1: En Windows, la ubicación de instalación predeterminada de IBM ILOG CPLEX Optimization Studio y Community Edition es, respectivamente: 
+	a) C:\Program Files\IBM\ILOG\CPLEX_Studio222
+	b) C:\Program Files\IBM\ILOG\CPLEX_Studio_Community222
+
+2) Agregar el archivo "cplex.jar" a NetBeans
+
+Entra a tu proyecto de Netbeans con Ant --> Libraries (clic derecho) --> ADD JAR/FOLDER... --> importar "cplex.jar"
+
+En la ruta predefinida "C:\Program Files\IBM\ILOG\CPLEX_Studio_Community222\cplex\lib", encontrarás dicho archivo.
+
+3) Modificar las propiedades del proyecto
+
+Clic derecho en el nombre de tu proyecto --> Propieties --> Run --> VM Options 
+	--> agregar "-Djava.library.path="C:\Program Files\IBM\ILOG\CPLEX_Studio_Community222\cplex\bin\x64_win64"
+
+Guardar cambios para que el proyecto pueda leer el motor ejecutor nativo del sistema.
+
+
+4) Probar el siguiente codigo:
+
+import ilog.concert.*;
+import ilog.cplex.*;
+
+public class App {
+    public static void main(String[] args) {
+        try {
+            System.out.println("\n=== BIENVENIDO A CPLEX SOLVER ===");
+            // Inicializa el entorno CPLEX
+            IloCplex cplex = new IloCplex();
+            
+            // Crea variables de decisión
+            IloNumVar x = cplex.numVar(0.0, Double.MAX_VALUE, "x");
+            IloNumVar y = cplex.numVar(0.0, Double.MAX_VALUE, "y");
+            
+            // Define la función objetivo (Maximizar x + 2y)
+            cplex.addMaximize(cplex.sum(x, cplex.prod(2.0, y)));
+            
+            // Añade restricciones
+            cplex.addLe(cplex.sum(cplex.prod(-1.0, x), y), 1.0);
+            cplex.addLe(cplex.sum(x, cplex.prod(2.0, y)), 4.0);
+            
+            // Resuelve el modelo
+            if (cplex.solve()) {
+                System.out.println("Solucion encontrada:");
+                System.out.println("Valor objetivo = " + cplex.getObjValue());
+                System.out.println("x = " + cplex.getValue(x));
+                System.out.println("y = " + cplex.getValue(y));
+            } else {
+                System.out.println("Modelo no resuelto.");
+            }
+            
+            // Libera la memoria de CPLEX
+            cplex.end();
+            
+        } catch (IloException e) {
+            System.err.println("Excepción ocurrida en CPLEX: " + e);
+        }
+    }
+}
+
+En caso de errores, preguntar a gemini :)

@@ -1,0 +1,150 @@
+GUIA DE INSTALACION SOBRE GLPK (SOLVER) PARA JAVA NETBEANS
+
+*************************************
+	WINDOWS / ANT PROJECT
+*************************************
+1. Descargar los binarios precomplicados.
+Link del .zip -> https://sourceforge.net/projects/winglpk/
+
+Descargar y descomprimir en una carpeta dentro del disco duro C
+ejemplo de ruta: C:\glpk-4.65
+
+2. Añadir el .jar en tu proyecto Netbeans.
+Dar clic derecho a la seccion de "Libraries" de tu proyecto
+--> ADD JAR/FOLDER...
+
+Seguir la ruta: C:\glpk-4.65\w64
+y seleccionar e importar el documento: glpk-java.jar
+
+3. Configurar tu proyecto para leer el documento con los binarios.
+
+Ir a la propiedades de tu proyecto --> Run --> VM Options
+escribir dentro del campo:
+	-Djava.library.path="C:\glpk-4.65\w64"
+
+Guardar los cambios. 
+NOTA_1: Esto hará que tu proyecto pueda leer el archivo nativo para windows "glpk-4_65_java.dll" y pueda empezar ha ejecutar las funciones del solver.
+
+4. Ejecutar el codigo de prueba:
+
+import org.gnu.glpk.*;
+
+public class App {
+    public static void main(String[] args) {
+        System.out.println("Listo para inicializar el modelo matemático.");
+
+	// PRUEBA DE HIGHS
+        try {
+            System.out.println("Iniciando optimización del modelo PNS (P-Graph)...");
+
+            // 1. Crear el objeto del problema
+            glp_prob lp = GLPK.glp_create_prob();
+            GLPK.glp_set_prob_name(lp, "Sintesis_Red_Procesos");
+            
+            // Definimos que es un problema de MINIMIZACIÓN de costos
+            GLPK.glp_set_obj_dir(lp, GLPKConstants.GLP_MIN);
+
+            // 2. Definir Variables de Decisión (Columnas)
+            // Columnas continuas: Cantidades a producir por cada tecnología
+            GLPK.glp_add_cols(lp, 4);
+            
+            GLPK.glp_set_col_name(lp, 1, "x1_TechA");
+            GLPK.glp_set_col_kind(lp, 1, GLPKConstants.GLP_CV); // Variable Continua
+            GLPK.glp_set_col_bnds(lp, 1, GLPKConstants.GLP_LO, 0.0, 0.0); // x1 >= 0
+            GLPK.glp_set_obj_coef(lp, 1, 3.0); // Costo variable Tech A = $3
+
+            GLPK.glp_set_col_name(lp, 2, "x2_TechB");
+            GLPK.glp_set_col_kind(lp, 2, GLPKConstants.GLP_CV); // Variable Continua
+            GLPK.glp_set_col_bnds(lp, 2, GLPKConstants.GLP_LO, 0.0, 0.0); // x2 >= 0
+            GLPK.glp_set_obj_coef(lp, 2, 1.0); // Costo variable Tech B = $1
+
+            // Columnas Binarias: Decisiones de inversión (¿Se construye la planta?)
+            GLPK.glp_set_col_name(lp, 3, "y1_BuildA");
+            GLPK.glp_set_col_kind(lp, 3, GLPKConstants.GLP_BV); // Variable Binaria (0 o 1)
+            GLPK.glp_set_obj_coef(lp, 3, 150.0); // Costo fijo Tech A = $150
+
+            GLPK.glp_set_col_name(lp, 4, "y2_BuildB");
+            GLPK.glp_set_col_kind(lp, 4, GLPKConstants.GLP_BV); // Variable Binaria (0 o 1)
+            GLPK.glp_set_obj_coef(lp, 4, 500.0); // Costo fijo Tech B = $500
+
+            // 3. Definir Restricciones (Filas)
+            GLPK.glp_add_rows(lp, 3);
+
+            // Restricción 1: Cumplir con la Demanda -> x1 + x2 >= 100
+            GLPK.glp_set_row_name(lp, 1, "Demanda_P");
+            GLPK.glp_set_row_bnds(lp, 1, GLPKConstants.GLP_LO, 100.0, 0.0); 
+
+            // Restricción 2: Condicional de producción Tech A -> x1 - 1000*y1 <= 0  (Si y1=0, x1=0)
+            GLPK.glp_set_row_name(lp, 2, "Capacidad_TechA");
+            GLPK.glp_set_row_bnds(lp, 2, GLPKConstants.GLP_UP, 0.0, 0.0); 
+
+            // Restricción 3: Condicional de producción Tech B -> x2 - 1000*y2 <= 0  (Si y2=0, x2=0)
+            GLPK.glp_set_row_name(lp, 3, "Capacidad_TechB");
+            GLPK.glp_set_row_bnds(lp, 3, GLPKConstants.GLP_UP, 0.0, 0.0); 
+
+            // 4. Poblar la matriz de coeficientes estructurales del Grafo
+            // GLPK requiere arreglos indexados desde 1 utilizando utilitarios asignados por SWIG
+            SWIGTYPE_p_int ia = GLPK.new_intArray(10);
+            SWIGTYPE_p_int ja = GLPK.new_intArray(10);
+            SWIGTYPE_p_double ar = GLPK.new_doubleArray(10);
+
+            // Coeficientes Fila 1 (Demanda): 1*x1 + 1*x2 >= 100
+            GLPK.intArray_setitem(ia, 1, 1); GLPK.intArray_setitem(ja, 1, 1); GLPK.doubleArray_setitem(ar, 1, 1.0);
+            GLPK.intArray_setitem(ia, 2, 1); GLPK.intArray_setitem(ja, 2, 2); GLPK.doubleArray_setitem(ar, 2, 1.0);
+
+            // Coeficientes Fila 2 (Lógica A): 1*x1 - 1000*y1 <= 0
+            GLPK.intArray_setitem(ia, 3, 2); GLPK.intArray_setitem(ja, 3, 1); GLPK.doubleArray_setitem(ar, 3, 1.0);
+            GLPK.intArray_setitem(ia, 4, 2); GLPK.intArray_setitem(ja, 4, 3); GLPK.doubleArray_setitem(ar, 4, -1000.0);
+
+            // Coeficientes Fila 3 (Lógica B): 1*x2 - 1000*y2 <= 0
+            GLPK.intArray_setitem(ia, 5, 3); GLPK.intArray_setitem(ja, 5, 2); GLPK.doubleArray_setitem(ar, 5, 1.0);
+            GLPK.intArray_setitem(ia, 6, 3); GLPK.intArray_setitem(ja, 6, 4); GLPK.doubleArray_setitem(ar, 6, -1000.0);
+
+            // Cargar matriz al solver (6 elementos en total)
+            GLPK.glp_load_matrix(lp, 6, ia, ja, ar);
+
+            // 5. Configurar y ejecutar el Solver de Enteros Mixtos (MIP)
+            glp_iocp iocp = new glp_iocp();
+            GLPK.glp_init_iocp(iocp);
+            iocp.setMsg_lev(GLPKConstants.GLP_MSG_ALL); // Muestra el progreso en la terminal
+            iocp.setPresolve(GLPKConstants.GLP_ON);
+
+            // Resolver el problema estructural del PNS
+            int rcond = GLPK.glp_intopt(lp, iocp);
+
+            // 6. Procesar y desplegar los Resultados Óptimos obtenidos
+            if (rcond == 0) {
+                double objVal = GLPK.glp_mip_obj_val(lp);
+                double x1 = GLPK.glp_mip_col_val(lp, 1);
+                double x2 = GLPK.glp_mip_col_val(lp, 2);
+                double y1 = GLPK.glp_mip_col_val(lp, 3);
+                double y2 = GLPK.glp_mip_col_val(lp, 4);
+
+                System.out.println("\n=======================================================");
+                System.out.println("             RESULTADOS DE LA RED PNS                  ");
+                System.out.println("=======================================================");
+                System.out.println("Costo Total Mínimo de la Red: $" + objVal);
+                System.out.println("-------------------------------------------------------");
+                System.out.println("¿Construir Planta Tecnología A? (y1): " + (y1 == 1.0 ? "SÍ" : "NO"));
+                System.out.println("Cantidad Producida en Tecnología A (x1): " + x1 + " unidades");
+                System.out.println("-------------------------------------------------------");
+                System.out.println("¿Construir Planta Tecnología B? (y2): " + (y2 == 1.0 ? "SÍ" : "NO"));
+                System.out.println("Cantidad Producida en Tecnología B (x2): " + x2 + " unidades");
+                System.out.println("=======================================================");
+            } else {
+                System.err.println("No se pudo encontrar una solución óptima para el modelo.");
+            }
+
+            // 7. Liberar memoria nativa de C ocupada por GLPK
+            GLPK.delete_intArray(ia);
+            GLPK.delete_intArray(ja);
+            GLPK.delete_doubleArray(ar);
+            GLPK.glp_delete_prob(lp);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+En caso de errores, comunicar con gemini :D

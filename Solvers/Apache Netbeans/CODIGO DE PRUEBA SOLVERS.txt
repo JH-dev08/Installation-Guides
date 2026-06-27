@@ -1,0 +1,244 @@
+package App;
+import org.apache.commons.math4.legacy.stat.descriptive.DescriptiveStatistics;  // IMPORTACION DE FUNCIONES ESTADISTICAS DE COMMONS MATH v4.0
+import org.apache.commons.math4.core.jdkmath.JdkMath;                           // IMPORTACION DE APACHE COMMONS MATH v4.0 CORE
+import ilog.concert.*;                                                          // IMPORTACION DE FUNCIONES CPLEX COMMUNITY222
+import ilog.cplex.*;                                                            // IMPORTACION DE CPLEX v10.0.2 COMMUNITY222
+import com.gurobi.gurobi.*;                                                     // IMPORTACION DE GUROBI v13.0.2
+import org.gnu.glpk.*;                                                          // IMPORTACION DE GLPK 
+
+/**
+ * @NOTA: muy importante agregar el siguiente comando a las propiedades del proyecto:
+ *         Run -> VM Options -> -Djava.library.path="C:\gurobi1302\win64\bin;C:\glpk-4.65\w64"
+ * @author JH-dev08
+ */
+
+public class App {
+    public static void main(String[] args) {
+        // Resolver
+        System.out.println("=== BIENVENIDO A GUROBI SOLVER ===");
+        // PRUEBA DE GUROBI
+        try {
+            // 1. Crear el entorno de Gurobi (aquí se lee la licencia)
+            GRBEnv env = new GRBEnv("prueba.log");
+
+            // 2. Crear un modelo vacío
+            GRBModel model = new GRBModel(env);
+            model.set(GRB.StringAttr.ModelName, "Modelo_Prueba");
+
+            // 3. Crear variables de decisión (continuas por defecto, de 0 a infinito)
+            GRBVar x = model.addVar(0.0, GRB.INFINITY, 0.0, GRB.CONTINUOUS, "x");
+            GRBVar y = model.addVar(0.0, GRB.INFINITY, 0.0, GRB.CONTINUOUS, "y");
+
+            // 4. Definir la función objetivo: Maximizar (x + y)
+            GRBLinExpr obj = new GRBLinExpr();
+            obj.addTerm(1.0, x);
+            obj.addTerm(1.0, y);
+            model.setObjective(obj, GRB.MAXIMIZE);
+
+            // 5. Añadir restricción: x + 2y <= 4
+            GRBLinExpr expr = new GRBLinExpr();
+            expr.addTerm(1.0, x);
+            expr.addTerm(2.0, y);
+            model.addConstr(expr, GRB.LESS_EQUAL, 4.0, "c0");
+
+            // 6. Optimizar el modelo
+            model.optimize();
+
+            // 7. Mostrar los resultados en consola
+            System.out.println("\n--- RESULTADOS ---");
+            System.out.println("Estado de la optimizacion: " + model.get(GRB.IntAttr.Status));
+            System.out.println("Valor de x: " + x.get(GRB.DoubleAttr.X));
+            System.out.println("Valor de y: " + y.get(GRB.DoubleAttr.X));
+            System.out.println("Funcion objetivo total: " + model.get(GRB.DoubleAttr.ObjVal));
+
+            // 8. Limpiar memoria (importante en Java)
+            model.dispose();
+            env.dispose();
+
+        } catch (GRBException e) {
+            System.err.println("Error de Gurobi. Código: " + e.getErrorCode());
+            System.err.println(e.getMessage());
+        }
+        
+        
+        // PRUEBA DE APACHE COMMONS MATH 4 CORE
+        System.out.println("\n=== BIENVENIDO A APACHE COMMONS MATH 4 (CORE) ===");
+        try {
+            // 1. Prueba de Estadísticas (Usa el paquete legacy incluido en el ecosistema v4)
+            double[] datos = {12.5, 18.3, 11.2, 19.0, 22.1, 14.4};
+            DescriptiveStatistics stats = new DescriptiveStatistics();
+            for (double d : datos) {
+                stats.addValue(d);
+            }
+
+            System.out.println("\n Estadisticas descriptivas:");
+            System.out.println("Media: " + stats.getMean());
+            System.out.println("Desviacion Estandar: " + stats.getStandardDeviation());
+            System.out.println("Maximo: " + stats.getMax());
+
+            // 2. Prueba del componente Core (JdkMath)
+            // Calculamos operaciones matematicas de alta precision optimizadas por la v4
+            double angulo = JdkMath.PI / 4; // 45 grados
+            double seno = JdkMath.sin(angulo);
+            double coseno = JdkMath.cos(angulo);
+            
+            System.out.println("\n Operaciones Core (JdkMath):");
+            System.out.println("Seno de 45°: " + seno);
+            System.out.println("Coseno de 45°: " + coseno);
+            
+            System.out.println("\n¡Libreria Commons Math 4 Verificada con exito!");
+
+        } catch (Exception e) {
+            System.err.println("\nError al ejecutar Commons Math 4: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        //PRUEBA DE CPLEX.JAR
+        try {
+            System.out.println("\n=== BIENVENIDO A CPLEX SOLVER ===");
+            // Inicializa el entorno CPLEX
+            IloCplex cplex = new IloCplex();
+            
+            // Crea variables de decisión
+            IloNumVar x = cplex.numVar(0.0, Double.MAX_VALUE, "x");
+            IloNumVar y = cplex.numVar(0.0, Double.MAX_VALUE, "y");
+            
+            // Define la función objetivo (Maximizar x + 2y)
+            cplex.addMaximize(cplex.sum(x, cplex.prod(2.0, y)));
+            
+            // Añade restricciones
+            cplex.addLe(cplex.sum(cplex.prod(-1.0, x), y), 1.0);
+            cplex.addLe(cplex.sum(x, cplex.prod(2.0, y)), 4.0);
+            
+            // Resuelve el modelo
+            if (cplex.solve()) {
+                System.out.println("Solucion encontrada:");
+                System.out.println("Valor objetivo = " + cplex.getObjValue());
+                System.out.println("x = " + cplex.getValue(x));
+                System.out.println("y = " + cplex.getValue(y));
+            } else {
+                System.out.println("Modelo no resuelto.");
+            }
+            
+            // Libera la memoria de CPLEX
+            cplex.end();
+            
+        } catch (IloException e) {
+            System.err.println("Excepción ocurrida en CPLEX: " + e);
+        }
+        
+        
+        // PRUEBA DE GLPK
+        try {
+            System.out.println("\n=== BIENVENIDO A GLPK SOLVER ===");
+            System.out.println("Iniciando optimizacion del modelo PNS (P-Graph)...");
+
+            // 1. Crear el objeto del problema
+            glp_prob lp = GLPK.glp_create_prob();
+            GLPK.glp_set_prob_name(lp, "Sintesis_Red_Procesos");
+            
+            // Definimos que es un problema de MINIMIZACIÓN de costos
+            GLPK.glp_set_obj_dir(lp, GLPKConstants.GLP_MIN);
+
+            // 2. Definir Variables de Decisión (Columnas)
+            // Columnas continuas: Cantidades a producir por cada tecnología
+            GLPK.glp_add_cols(lp, 4);
+            
+            GLPK.glp_set_col_name(lp, 1, "x1_TechA");
+            GLPK.glp_set_col_kind(lp, 1, GLPKConstants.GLP_CV); // Variable Continua
+            GLPK.glp_set_col_bnds(lp, 1, GLPKConstants.GLP_LO, 0.0, 0.0); // x1 >= 0
+            GLPK.glp_set_obj_coef(lp, 1, 3.0); // Costo variable Tech A = $3
+
+            GLPK.glp_set_col_name(lp, 2, "x2_TechB");
+            GLPK.glp_set_col_kind(lp, 2, GLPKConstants.GLP_CV); // Variable Continua
+            GLPK.glp_set_col_bnds(lp, 2, GLPKConstants.GLP_LO, 0.0, 0.0); // x2 >= 0
+            GLPK.glp_set_obj_coef(lp, 2, 1.0); // Costo variable Tech B = $1
+
+            // Columnas Binarias: Decisiones de inversión (¿Se construye la planta?)
+            GLPK.glp_set_col_name(lp, 3, "y1_BuildA");
+            GLPK.glp_set_col_kind(lp, 3, GLPKConstants.GLP_BV); // Variable Binaria (0 o 1)
+            GLPK.glp_set_obj_coef(lp, 3, 150.0); // Costo fijo Tech A = $150
+
+            GLPK.glp_set_col_name(lp, 4, "y2_BuildB");
+            GLPK.glp_set_col_kind(lp, 4, GLPKConstants.GLP_BV); // Variable Binaria (0 o 1)
+            GLPK.glp_set_obj_coef(lp, 4, 500.0); // Costo fijo Tech B = $500
+
+            // 3. Definir Restricciones (Filas)
+            GLPK.glp_add_rows(lp, 3);
+
+            // Restricción 1: Cumplir con la Demanda -> x1 + x2 >= 100
+            GLPK.glp_set_row_name(lp, 1, "Demanda_P");
+            GLPK.glp_set_row_bnds(lp, 1, GLPKConstants.GLP_LO, 100.0, 0.0); 
+
+            // Restricción 2: Condicional de producción Tech A -> x1 - 1000*y1 <= 0  (Si y1=0, x1=0)
+            GLPK.glp_set_row_name(lp, 2, "Capacidad_TechA");
+            GLPK.glp_set_row_bnds(lp, 2, GLPKConstants.GLP_UP, 0.0, 0.0); 
+
+            // Restricción 3: Condicional de producción Tech B -> x2 - 1000*y2 <= 0  (Si y2=0, x2=0)
+            GLPK.glp_set_row_name(lp, 3, "Capacidad_TechB");
+            GLPK.glp_set_row_bnds(lp, 3, GLPKConstants.GLP_UP, 0.0, 0.0); 
+
+            // 4. Poblar la matriz de coeficientes estructurales del Grafo
+            // GLPK requiere arreglos indexados desde 1 utilizando utilitarios asignados por SWIG
+            SWIGTYPE_p_int ia = GLPK.new_intArray(10);
+            SWIGTYPE_p_int ja = GLPK.new_intArray(10);
+            SWIGTYPE_p_double ar = GLPK.new_doubleArray(10);
+
+            // Coeficientes Fila 1 (Demanda): 1*x1 + 1*x2 >= 100
+            GLPK.intArray_setitem(ia, 1, 1); GLPK.intArray_setitem(ja, 1, 1); GLPK.doubleArray_setitem(ar, 1, 1.0);
+            GLPK.intArray_setitem(ia, 2, 1); GLPK.intArray_setitem(ja, 2, 2); GLPK.doubleArray_setitem(ar, 2, 1.0);
+
+            // Coeficientes Fila 2 (Lógica A): 1*x1 - 1000*y1 <= 0
+            GLPK.intArray_setitem(ia, 3, 2); GLPK.intArray_setitem(ja, 3, 1); GLPK.doubleArray_setitem(ar, 3, 1.0);
+            GLPK.intArray_setitem(ia, 4, 2); GLPK.intArray_setitem(ja, 4, 3); GLPK.doubleArray_setitem(ar, 4, -1000.0);
+
+            // Coeficientes Fila 3 (Lógica B): 1*x2 - 1000*y2 <= 0
+            GLPK.intArray_setitem(ia, 5, 3); GLPK.intArray_setitem(ja, 5, 2); GLPK.doubleArray_setitem(ar, 5, 1.0);
+            GLPK.intArray_setitem(ia, 6, 3); GLPK.intArray_setitem(ja, 6, 4); GLPK.doubleArray_setitem(ar, 6, -1000.0);
+
+            // Cargar matriz al solver (6 elementos en total)
+            GLPK.glp_load_matrix(lp, 6, ia, ja, ar);
+
+            // 5. Configurar y ejecutar el Solver de Enteros Mixtos (MIP)
+            glp_iocp iocp = new glp_iocp();
+            GLPK.glp_init_iocp(iocp);
+            iocp.setMsg_lev(GLPKConstants.GLP_MSG_ALL); // Muestra el progreso en la terminal
+            iocp.setPresolve(GLPKConstants.GLP_ON);
+
+            // Resolver el problema estructural del PNS
+            int rcond = GLPK.glp_intopt(lp, iocp);
+
+            // 6. Procesar y desplegar los Resultados Óptimos obtenidos
+            if (rcond == 0) {
+                double objVal = GLPK.glp_mip_obj_val(lp);
+                double x1 = GLPK.glp_mip_col_val(lp, 1);
+                double x2 = GLPK.glp_mip_col_val(lp, 2);
+                double y1 = GLPK.glp_mip_col_val(lp, 3);
+                double y2 = GLPK.glp_mip_col_val(lp, 4);
+
+                System.out.println("\n=======================================================");
+                System.out.println("             RESULTADOS DE LA RED PNS                  ");
+                System.out.println("=======================================================");
+                System.out.println("Costo Total Minimo de la Red: $" + objVal);
+                System.out.println("-------------------------------------------------------");
+                System.out.println("¿Construir Planta Tecnologia A? (y1): " + (y1 == 1.0 ? "SI" : "NO"));
+                System.out.println("Cantidad Producida en Tecnologia A (x1): " + x1 + " unidades");
+                System.out.println("-------------------------------------------------------");
+                System.out.println("¿Construir Planta Tecnologia B? (y2): " + (y2 == 1.0 ? "SI" : "NO"));
+                System.out.println("Cantidad Producida en Tecnologia B (x2): " + x2 + " unidades");
+                System.out.println("=======================================================");
+            } else {
+                System.err.println("No se pudo encontrar una solucion optima para el modelo.");
+            }
+
+            // 7. Liberar memoria nativa de C ocupada por GLPK
+            GLPK.delete_intArray(ia);
+            GLPK.delete_intArray(ja);
+            GLPK.delete_doubleArray(ar);
+            GLPK.glp_delete_prob(lp);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}

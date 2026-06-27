@@ -5,11 +5,11 @@ GUIA DE INSTALACION Y CONFIGURACION DE APACHE COMMONS MATH4 CORE PARA NETBEANS
 -----------------------------------------------------------
 1) Ingresar a la pagina oficial de Apache Commons Math y dirigirse al apartado de descargas.
 
-Seleccionar el enlace de descargas "commons-math4-4.0-beta1-bin.zip" que incluye las variables binarias y descomprimir en una localizacion donde no se te pierda.
+Seleccionar el enlace de descargas "commons-math4-4.0-beta1-bin.zip" que incluye las variables binarias y descomprimir en una localizacion donde no se te pierda. (preferiblemente en tus Documentos)
 
 2) Abrir tu proyecto de Netbeans e importar las librerias.
 
-En el apartado de "libraries" de tu proyecto, dar click derecho y seleccionas "ADD JAR/FOLDER...".
+En el apartado de "Libraries" de tu proyecto, dar click derecho y seleccionas "ADD JAR/FOLDER...".
 
 Buscar el documento de "commons-math4-4.0-beta1-bin" descomprimido e importar los siguientes archivos necesarios:
 
@@ -53,10 +53,10 @@ public class App {
             System.out.println("Seno de 45°: " + seno);
             System.out.println("Coseno de 45°: " + coseno);
             
-            System.out.println("\n✅ ¡Librería Commons Math 4 Verificada con éxito!");
+            System.out.println("\n¡Librería Commons Math 4 Verificada con éxito!");
 
         } catch (Exception e) {
-            System.err.println("\n❌ Error al ejecutar Commons Math 4: " + e.getMessage());
+            System.err.println("\nError al ejecutar Commons Math 4: " + e.getMessage());
             e.printStackTrace();
         }
     }
